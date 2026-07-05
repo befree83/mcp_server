@@ -1,0 +1,15 @@
+fastapi
+uvicorn[standard]
+httpx
+python-dotenv
+sqlalchemy
+pydantic
+jinja2
+openai
+pytest
+coverage
+httpx2
+sentry-sdk
+flake8
+playwright
+pytest-playwright
