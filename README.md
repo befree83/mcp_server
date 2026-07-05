@@ -1,4 +1,4 @@
-# Startup MVP — MCP Server & Client
+# MCP Server & Client
 
 This repository implements the project structure requested in the exercise: a small MCP-style tools server and a CLI client that can call the server's tools. The implementation is intentionally minimal and deterministic so it runs without external API keys, while also allowing integration with real APIs when the corresponding environment variables are provided.
 
