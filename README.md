@@ -1,4 +1,4 @@
-# MCP Server & Client
+# Startup MVP — MCP Server & Client
 
 This repository implements the project structure requested in the exercise: a small MCP-style tools server and a CLI client that can call the server's tools. The implementation is intentionally minimal and deterministic so it runs without external API keys, while also allowing integration with real APIs when the corresponding environment variables are provided.
 
@@ -61,6 +61,13 @@ http://127.0.0.1:8000/ui/index.html
 to interact with the `/chat` endpoints from the browser.
 
 The server returns deterministic placeholder data when external API keys are not set.
+
+Entrega (versión final)
+------------------------
+
+The final, cleaned project ready for delivery is located in the `entrega/` folder at the repository root. It contains only the files required by the exercise and a minimal CI workflow under `entrega/.github/workflows/ci.yml`.
+
+All other auxiliary files, tests, Docker artifacts and scripts were moved to `archivos_extras/`.
 
 ## CLI usage (important: supports Spanish special commands)
 
