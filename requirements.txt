@@ -1,5 +1,6 @@
 fastapi
 uvicorn[standard]
+fastmcp
 httpx
 python-dotenv
 sqlalchemy
