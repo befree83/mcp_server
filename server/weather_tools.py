@@ -2,19 +2,20 @@
 """
 from typing import Optional
 
-from .api_clients import fetch_weather
+from .api_clients import fetch_open_meteo_weather
 
 
 async def get_weather_for_coords(lat: float, lon: float) -> dict | None:
-    # If external API not configured, return a deterministic placeholder
-    result = await fetch_weather(lat, lon)
-    if result:
-        # Normalize some useful fields
+    # Prefer Open-Meteo current weather when available.
+    result = await fetch_open_meteo_weather(lat, lon)
+    if result and result.get("current_weather"):
+        cur = result["current_weather"]
         return {
-            "source": "openweathermap",
-            "temperature_c": result.get("main", {}).get("temp"),
-            "description": result.get("weather", [{}])[0].get("description"),
+            "source": "open-meteo",
+            "temperature_c": cur.get("temperature"),
+            "windspeed": cur.get("windspeed"),
+            "weather_code": cur.get("weathercode"),
         }
 
-    # Deterministic placeholder response
+    # Deterministic placeholder response when no external weather is available.
     return {"source": "local", "temperature_c": 20.0, "description": "clear sky"}

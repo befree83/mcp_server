@@ -1,7 +1,13 @@
-"""Currency conversion tools. Uses fixed sample rates when no external API is provided.
+"""Herramientas de divisas.
+
+Incluye `convert_currency` y un intento de obtener tasas desde
+ExchangeRate-API cuando esté disponible en el entorno mediante
+`EXCHANGE_RATES_API_KEY`.
 """
 from typing import Optional
-import httpx
+import asyncio
+
+from .api_clients import get_exchange_rates
 
 SAMPLE_RATES = {
     ("USD", "EUR"): 0.92,
@@ -10,7 +16,19 @@ SAMPLE_RATES = {
 }
 
 
+def _apply_rate(amount: float, rate: float) -> float:
+    return round(amount * rate, 4)
+
+
 def convert_currency(amount: float, src: str, dst: str) -> Optional[float]:
+    """Convierte `amount` de `src` a `dst` usando tasas estáticas o ExchangeRate-API.
+
+    Esta función intenta primero usar tasas locales `SAMPLE_RATES`. Si no existe
+    la tasa pedida, intentará obtener las tasas desde ExchangeRate-API si la
+    clave está en el entorno. Como `get_exchange_rates` es asíncrona, aquí se
+    ejecuta de forma sincrónica con `asyncio.run` para compatibilidad con la
+    API sincrónica del servidor.
+    """
     src = src.upper()
     dst = dst.upper()
     if src == dst:
@@ -18,16 +36,16 @@ def convert_currency(amount: float, src: str, dst: str) -> Optional[float]:
     key = (src, dst)
     rate = SAMPLE_RATES.get(key)
     if rate:
-        return round(amount * rate, 4)
-    # Try external free API (exchangerate.host) as fallback
+        return _apply_rate(amount, rate)
+
+    # Intentar ExchangeRate-API
     try:
-        r = httpx.get("https://api.exchangerate.host/convert", params={"from": src, "to": dst, "amount": 1}, timeout=10.0)
-        r.raise_for_status()
-        data = r.json()
-        info = data.get("info") or {}
-        rate = info.get("rate")
-        if rate:
-            return round(amount * float(rate), 4)
+        data = asyncio.run(get_exchange_rates(src))
+        if data and "conversion_rates" in data:
+            rates = data["conversion_rates"]
+            r = rates.get(dst)
+            if r:
+                return _apply_rate(amount, float(r))
     except Exception:
         return None
     return None

@@ -8,13 +8,25 @@ Run:
 """
 import asyncio
 import httpx
-from client.openai_client import call_mcp_convert, call_mcp_geocode, call_mcp_weather
+from client.openai_client import (
+    call_mcp_convert,
+    call_mcp_geocode,
+    call_mcp_rates,
+    call_mcp_forecast,
+    call_mcp_weather,
+)
+try:
+    from client.openai_mcp import handle_natural_query
+except Exception:
+    handle_natural_query = None
 
 
 HELP_TEXT = """
 Comandos disponibles:
   convert <amount> <src> <dst>    - Convert currency (e.g. convert 10 USD EUR)
   geocode <city>                  - Get coordinates for a city (e.g. geocode Madrid)
+  rates <base>                    - Get exchange rates for a base currency (e.g. rates USD)
+  forecast <lat> <lon> [days]     - Get weather forecast for coordinates (e.g. forecast 40.41 -3.7 3)
   weather <lat> <lon>             - Get weather for coordinates (e.g. weather 40.41 -3.7)
 
 Comandos especiales (en castellano):
@@ -68,6 +80,17 @@ async def interactive():
             if cmd == "/help":
                 print(HELP_TEXT)
                 continue
+            if cmd.startswith("/monedas"):
+                # modo natural para preguntas sobre divisas
+                if handle_natural_query is None:
+                    print("Módulo OpenAI no disponible o clave no configurada.")
+                    continue
+                # allow '/monedas' or '/monedas <query>'
+                query = line[len("/monedas"):].strip() or input("Consulta sobre monedas: ")
+                if query:
+                    resp = await handle_natural_query(query)
+                    print(resp)
+                continue
             print("Comando especial desconocido. Usa /help para ver los comandos.")
             continue
 
@@ -96,6 +119,26 @@ async def interactive():
             city = " ".join(parts[1:])
             res = await call_mcp_geocode(city)
             print(res or "Ciudad no encontrada")
+            continue
+
+        # Rates
+        if cmd == "rates" and len(parts) == 2:
+            base = parts[1]
+            res = await call_mcp_rates(base.upper())
+            print(res or "No se encontraron tipos de cambio")
+            continue
+
+        # Forecast
+        if cmd == "forecast" and len(parts) >= 3:
+            try:
+                lat = float(parts[1])
+                lon = float(parts[2])
+                days = int(parts[3]) if len(parts) == 4 else 3
+            except ValueError:
+                print("Coordenadas o días inválidos")
+                continue
+            res = await call_mcp_forecast(lat, lon, days)
+            print(res or "No se encontró el pronóstico")
             continue
 
         # Weather
